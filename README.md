@@ -78,7 +78,10 @@ A fonte, as principais características e o motivo da escolha do dataset estão 
 │   ├── dfd.drawio                       # arquivo fonte do diagrama
 │   ├── planejamento_tp3.md              # planejamento do modelo ML e pentest adversarial (TP3)
 │   └── planejamento.md                  # alias do documento de planejamento
-├── pentest/                             # logs, evidências e PDF final de pentest (TP4)
+├── pentest/
+│   ├── Caua_Guilherme_Gustavo_Marcos,PENTEST.PDF  # relatório completo de pentest (TP4)
+│   ├── log_pentest_TP4.md                         # log estruturado dos 12 testes e achados
+│   └── evidencias/                                # capturas de tela (jwt_tool, BFLA, Burp Intruder)
 ├── tests -> fastapi/tests               # atalho para execução de testes na raiz
 ├── zap/
 │   ├── zap_report.html                  # relatório HTML da auditoria OWASP ZAP
