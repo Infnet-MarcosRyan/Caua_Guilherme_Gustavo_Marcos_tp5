@@ -8,9 +8,12 @@ Agente de atendimento ao cliente implementado com **OpenAI Agents SDK** (`Agent`
   - `CUSTOMER_SUPPORT_SYSTEM_PROMPT`: define o papel de atendimento ao cliente, obriga a classificação prévia via ferramenta e orienta o tratamento das 5 intenções (`Refund Request`, `Technical Issue`, `Cancellation Request`, `Product Inquiry`, `Billing Inquiry`), além de pedir esclarecimento quando `probability < 0.50`.
   - `SupportDeskClient`: cliente HTTP assíncrono que autentica em `POST /auth/token`, mantém o JWT em cache dentro da validade (evitando atingir o rate limit de `10 req/min` do login) e renova automaticamente caso receba `HTTP 401`.
   - `classify_customer_intent` (`@function_tool`): envia o texto do usuário para `POST /classify` com `Authorization: Bearer <token>` e devolve `{"intent", "probability"}`.
+  - `get_prediction` (`@function_tool`): recebe o modelo Pydantic `PredictionLookupInput` (`prediction_id`) e consulta uma predição já registrada em `GET /predict/{id}` com `requests`. Se a API responder 404, devolve uma mensagem de erro ao agente.
   - `build_groq_model`: instancia `AsyncOpenAI` (`GROQ_BASE_URL` / `LLM_BASE_URL`) + `OpenAIChatCompletionsModel` (padrão `openai/gpt-oss-20b` na Groq, ou modelo local no Ollama via `LLM_*`) e desabilita o tracing para a OpenAI (`set_tracing_disabled(True)`).
 - [`demo_3_turns.py`](demo_3_turns.py): executa uma conversa contínua de **3 turnos** com `Runner.run` preservando o histórico via `result.to_input_list()`.
 - [`conversa_3_turnos.md`](conversa_3_turnos.md): transcrição executada ao vivo dos 3 turnos chamando a API em produção (`https://supportdesk-api.marcosryan.com/classify`).
+- [`demo_memoria.py`](demo_memoria.py): agente com memória em `SQLiteSession`,arquivo `agent/conversas.db`. A demonstração padrão conversa na sessão `cliente_alice`, fecha, abre uma nova sessão com o mesmo `session_id` e compara com outro `session_id`. No modo interativo, a conversa continua ao reabrir o script com o mesmo `--session-id`.
+- [`conversa_memoria.md`](conversa_memoria.md): transcrição executada da demonstração de memória contra a API local (`http://localhost:8000`).
 
 ## Configuração e execução
 
@@ -36,6 +39,13 @@ Para conversar interativamente:
 
 ```bash
 python -m agent.demo_3_turns --interactive
+```
+
+Para a demonstração de memória entre sessões (SQLiteSession) e o chat com memória persistente:
+
+```bash
+python -m agent.demo_memoria --save-transcript agent/conversa_memoria.md
+python -m agent.demo_memoria --interactive --session-id cliente_alice
 ```
 
 ## Roteiro dos 3 turnos de demonstração

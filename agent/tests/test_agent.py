@@ -246,8 +246,10 @@ def test_build_support_agent_uses_groq_gpt_oss_20b():
     agent, _ = build_support_agent(config=cfg)
     assert agent.name == "SupportDesk Assistant"
     assert agent.model.model == "openai/gpt-oss-20b"
-    assert len(agent.tools) == 1
-    assert agent.tools[0].name == "classify_customer_intent"
+    assert [tool.name for tool in agent.tools] == [
+        "classify_customer_intent",
+        "get_prediction",
+    ]
 
 
 @pytest.mark.asyncio
