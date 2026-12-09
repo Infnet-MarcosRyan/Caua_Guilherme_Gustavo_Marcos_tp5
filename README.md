@@ -71,12 +71,17 @@ A fonte, as principais características e o motivo da escolha do dataset estão 
 │   │   ├── auth.py                      # JWT, OAuth2PasswordBearer, autenticação via banco
 │   │   └── headers.py                   # headers de segurança HTTP e CSP do Swagger UI
 │   └── tests/                           # testes automatizados pytest
-│       └── test_security.py             # 12 cenários de autenticação, BOLA, rate limit e schema
+│       ├── test_security.py             # cenários de autenticação, BOLA, rate limit e schema
+│       └── test_classify.py             # testes do endpoint POST /classify e modelo joblib
 ├── others/
 │   ├── dfd.drawio.png                   # diagrama de fluxo de dados
 │   ├── dfd.drawio                       # arquivo fonte do diagrama
 │   ├── planejamento_tp3.md              # planejamento do modelo ML e pentest adversarial (TP3)
 │   └── planejamento.md                  # alias do documento de planejamento
+├── pentest/
+│   ├── Caua_Guilherme_Gustavo_Marcos,PENTEST.PDF  # relatório completo de pentest (TP4)
+│   ├── log_pentest_TP4.md                         # log estruturado dos 12 testes e achados
+│   └── evidencias/                                # capturas de tela (jwt_tool, BFLA, Burp Intruder)
 ├── tests -> fastapi/tests               # atalho para execução de testes na raiz
 ├── zap/
 │   ├── zap_report.html                  # relatório HTML da auditoria OWASP ZAP
@@ -134,12 +139,23 @@ python sqlite_populate.py
 A suíte de testes de segurança cobre autenticação válida/inválida, prevenção a BOLA (404), validação estrita com `extra='forbid'`, bloqueio por rate limiting (429) e integridade de rotas protegidas.
 
 ```bash
-# Execução a partir da raiz do repositório:
+# Testes da API (a partir da raiz do repositório):
 pytest tests/ -v
 
 # Ou a partir da pasta fastapi/:
 cd fastapi
 pytest tests/ -v
+
+# Testes do agente (a partir da raiz do repositório):
+pytest agent/tests/ -v
+```
+
+### Agente de Atendimento (OpenAI Agents SDK)
+
+Consulte as instruções completas em [`agent/README.md`](agent/README.md). A partir da raiz do repositório, após configurar `agent/.env` a partir de `agent/.env.example`:
+
+```bash
+python -m agent.demo_3_turns
 ```
 
 ### Auditoria de Segurança com OWASP ZAP
