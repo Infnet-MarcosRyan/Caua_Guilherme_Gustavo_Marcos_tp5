@@ -56,7 +56,63 @@ python -m agent.demo_memoria --interactive --session-id cliente_alice
 | **2** | *"Já testei dois cabos USB-C diferentes e deixei 1 hora na tomada, sem sinal de vida. Quero meu dinheiro de volta."* | `classify_customer_intent` → `/classify` | Mantém o contexto do fone com defeito do Turno 1 e conduz o fluxo de reembolso/devolução. |
 | **3** | *"Obrigado! Antes de finalizar o reembolso, também notei duas cobranças na minha fatura do cartão. Como verifico isso?"* | `classify_customer_intent` → `/classify` | Reutiliza o JWT em cache sem relogar desnecessariamente e trata a dúvida de faturamento sem perder o histórico do reembolso. |
 
+## Controle do ciclo de ferramentas: `tool_use_behavior` e `tool_choice`
+
+`build_support_agent` aceita três parâmetros opcionais que são repassados ao `Agent`:
+
+| Parâmetro | Vai para | Padrão |
+|---|---|---|
+| `tool_use_behavior` | `Agent(tool_use_behavior=...)` | `"run_llm_again"` |
+| `tool_choice` | `Agent(model_settings=ModelSettings(tool_choice=...))` | `None` (modelo decide) |
+| `reset_tool_choice` | `Agent(reset_tool_choice=...)` | `True` |
+
+Sem passar nada, o comportamento é idêntico ao das entregas anteriores.
+
+### (a) `tool_use_behavior="stop_on_first_tool"`
+
+```python
+agent, client = build_support_agent(tool_use_behavior="stop_on_first_tool")
+```
+
+| | Sem (padrão `run_llm_again`) | Com `stop_on_first_tool` |
+|---|---|---|
+| Fluxo | LLM → `classify_customer_intent` → **LLM de novo** → texto | LLM → `classify_customer_intent` → **fim** |
+| Chamadas ao LLM | 2 | 1 |
+| `final_output` | Resposta redigida ao cliente, seguindo o roteiro por intenção do system prompt | Saída bruta da ferramenta: `{"intent": "Refund Request", "probability": 0.93}` |
+| Custo / latência | Maior (2 chamadas) | Menor (1 chamada) |
+| Uso adequado | Atendimento conversacional | Roteamento/triagem: o chamador só quer a intenção |
+
+Cuidados: o agente tem **duas** ferramentas, então "primeira ferramenta" é qualquer uma (`classify_customer_intent` ou `get_prediction`); as regras do system prompt para responder por intenção deixam de ser aplicadas, porque o LLM nunca vê a saída; e se o modelo emitir chamadas paralelas, vale a primeira. Para parar apenas em uma ferramenta específica, o SDK aceita `{"stop_at_tool_names": ["classify_customer_intent"]}`.
+
+### (b) `tool_choice="classify_customer_intent"`
+
+```python
+agent, client = build_support_agent(tool_choice="classify_customer_intent")
+```
+
+| | Sem (`None`, modelo decide) | Com `tool_choice` = nome da ferramenta |
+|---|---|---|
+| Mensagem "Oi, tudo bem?" | O modelo pode responder direto, **sem** classificar | O modelo **é obrigado** a chamar `classify_customer_intent` |
+| Garantia de classificação | Só via instrução no prompt (o modelo pode ignorar) | Garantida pela API, vale mesmo se o prompt for ignorado |
+| Efeito colateral | Nenhum | Classifica também mensagens sem intenção (saudações), gerando chamada à API e ruído |
+
+Valores aceitos: `"auto"`, `"required"` (qualquer ferramenta), `"none"` (proíbe) ou o nome de uma ferramenta. Por padrão `reset_tool_choice=True`: após a primeira chamada de ferramenta o SDK volta a `tool_choice` automático, senão `tool_choice` forçado + `run_llm_again` ficaria num laço chamando a ferramenta para sempre. Os testes confirmam essa sequência (`[classify_customer_intent, None]`). Com `tool_choice` forçado e `stop_on_first_tool` juntos, o agente vira um classificador determinístico: sempre 1 chamada ao LLM, sempre 1 chamada a `/classify`.
+
+### Como reproduzir
+
+```bash
+python -m agent.demo_tool_control --save-transcript agent/comparativo_tool_control.md   # LLM real (precisa de agent/.env e da API no ar)
+python -m pytest agent/tests/test_tool_control.py -v                                   # determinístico, sem LLM
+```
+
+[`demo_tool_control.py`](demo_tool_control.py) roda quatro cenários (A1/A2 para `stop_on_first_tool`, B1/B2 para `tool_choice`) com a mesma mensagem dentro de cada par e imprime nº de chamadas ao LLM, ferramentas executadas e `final_output`.
+
+**Nota sobre as evidências:** os testes de [`tests/test_tool_control.py`](tests/test_tool_control.py) usam o `Runner` real do SDK com um modelo simulado (e a API `/classify` simulada), e validam as tabelas acima: 2 vs 1 chamadas ao LLM, `final_output` em JSON, `tool_choice` chegando ao modelo e o reset depois da primeira ferramenta. A transcrição ao vivo com o Groq (`conversa` com saídas reais) ainda não foi gerada, pois exige `GROQ_API_KEY`; o texto exato da resposta do LLM nos cenários A1 e B1 varia entre execuções.
+
 ## Testes automatizados
+
+Requer `pytest` e `pytest-asyncio` (`pip install pytest pytest-asyncio`).
+
 
 Os testes em [`tests/test_agent.py`](tests/test_agent.py) validam o ciclo completo (cache/renovação de JWT, chamada da `@function_tool` contra o endpoint `POST /classify` real via `httpx.ASGITransport` e conversa de 3 turnos no `Runner.run`):
 

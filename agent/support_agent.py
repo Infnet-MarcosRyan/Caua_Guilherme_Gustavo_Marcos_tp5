@@ -20,6 +20,7 @@ import requests
 from agents import (
     Agent,
     Model,
+    ModelSettings,
     OpenAIChatCompletionsModel,
     function_tool,
     set_tracing_disabled,
@@ -378,8 +379,24 @@ def build_support_agent(
     config: SupportDeskConfig | None = None,
     model: Model | None = None,
     transport: httpx.AsyncBaseTransport | None = None,
+    tool_use_behavior: Any = "run_llm_again",
+    tool_choice: str | None = None,
+    reset_tool_choice: bool = True,
 ) -> tuple[Agent, SupportDeskClient]:
-    """Constrói o Agent de atendimento ao cliente e o cliente HTTP da API."""
+    """Constrói o Agent de atendimento ao cliente e o cliente HTTP da API.
+
+    Args:
+        tool_use_behavior: o que o SDK faz depois que uma ferramenta executa.
+            `"run_llm_again"` (padrão do SDK) devolve a saída da ferramenta ao LLM
+            para ele redigir a resposta; `"stop_on_first_tool"` encerra o ciclo
+            na primeira ferramenta e usa a saída dela como `final_output`.
+        tool_choice: força o LLM a chamar uma ferramenta. Aceita `"required"`,
+            `"auto"`, `"none"` ou o nome de uma ferramenta (ex.:
+            `"classify_customer_intent"`). `None` deixa o modelo decidir.
+        reset_tool_choice: quando True (padrão), o SDK volta `tool_choice` para
+            automático depois da primeira chamada de ferramenta, evitando laço
+            infinito com `tool_choice` forçado + `run_llm_again`.
+    """
     cfg = config or SupportDeskConfig.from_env()
     client = SupportDeskClient(
         base_url=cfg.api_url,
@@ -404,5 +421,8 @@ def build_support_agent(
         instructions=CUSTOMER_SUPPORT_SYSTEM_PROMPT,
         model=resolved_model,
         tools=[make_classify_tool(client), make_prediction_tool(prediction_client)],
+        tool_use_behavior=tool_use_behavior,
+        model_settings=ModelSettings(tool_choice=tool_choice),
+        reset_tool_choice=reset_tool_choice,
     )
     return agent, client
