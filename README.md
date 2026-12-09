@@ -32,10 +32,12 @@ A fonte, as principais características e o motivo da escolha do dataset estão 
 │       └── zap.yml                      # CI: scan passivo automatizado com OWASP ZAP
 ├── agent/
 │   ├── __init__.py
-│   ├── support_agent.py                 # Agente OpenAI Agents SDK + Groq/LLM + tool /classify
+│   ├── support_agent.py                 # Agente OpenAI Agents SDK + Groq/LLM + tools /classify e /predict/{id}
 │   ├── demo_3_turns.py                  # Demonstração de conversa com 3 turnos (Runner.run)
 │   ├── conversa_3_turnos.md             # Transcrição documentada da conversa de 3 turnos
-│   ├── requirements.txt                 # Dependências do agente (openai-agents, httpx)
+│   ├── demo_memoria.py                  # Agente com SQLiteSession e memória persistente entre sessões
+│   ├── conversa_memoria.md              # Transcrição da demonstração de memória entre sessões
+│   ├── requirements.txt                 # Dependências do agente (openai-agents, httpx, requests)
 │   ├── .env.example                     # Modelo de variáveis de ambiente (GROQ_API_KEY, API)
 │   ├── README.md                        # Documentação e guia de execução do agente
 │   └── tests/
@@ -156,6 +158,7 @@ Consulte as instruções completas em [`agent/README.md`](agent/README.md). A pa
 
 ```bash
 python -m agent.demo_3_turns
+python -m agent.demo_memoria
 ```
 
 ### Auditoria de Segurança com OWASP ZAP

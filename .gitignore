@@ -221,3 +221,6 @@ repomix-output.xml
 
 # Streamlit
 .streamlit/secrets.toml
+
+# Memória do agente (SQLiteSession)
+agent/conversas.db
